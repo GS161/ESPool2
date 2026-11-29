@@ -332,7 +332,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     cookies: {
       message:
-        "We use analytics cookies (Google Analytics) to improve our pool services across the EU.",
+        "We use privacy-friendly analytics (Vercel Analytics & Google Analytics) to improve our pool services across the EU.",
       acceptAll: "Accept analytics",
       essentialOnly: "Essential only",
     },
@@ -544,7 +544,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     cookies: {
       message:
-        "Wir verwenden Analyse-Cookies (Google Analytics), um unseren Service in der EU zu optimieren.",
+        "Wir verwenden datenschutzfreundliche Analysen (Vercel Analytics & Google Analytics), um unseren Service in der EU zu optimieren.",
       acceptAll: "Analyse akzeptieren",
       essentialOnly: "Nur notwendige",
     },
@@ -756,7 +756,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     cookies: {
       message:
-        "Używamy plików cookie analitycznych (Google Analytics), aby ulepszać nasze usługi na terenie UE.",
+        "Używamy analityki (Vercel Analytics i Google Analytics), aby ulepszać nasze usługi na terenie UE.",
       acceptAll: "Akceptuj analitykę",
       essentialOnly: "Tylko niezbędne",
     },
@@ -968,7 +968,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     cookies: {
       message:
-        "Utilizamos cookies analíticas (Google Analytics) para mejorar nuestros servicios de piscinas en la UE.",
+        "Utilizamos analítica web (Vercel Analytics y Google Analytics) para mejorar nuestros servicios de piscinas en la UE.",
       acceptAll: "Aceptar analítica",
       essentialOnly: "Solo esenciales",
     },
@@ -1180,7 +1180,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     cookies: {
       message:
-        "Мы выкарыстоўваем аналітычныя файлы cookie (Google Analytics) для паляпшэння нашых паслуг па ўсім ЕС.",
+        "Мы выкарыстоўваем вэб-аналітыку (Vercel Analytics і Google Analytics) для паляпшэння нашых паслуг па ўсім ЕС.",
       acceptAll: "Прыняць аналітыку",
       essentialOnly: "Толькі неабходныя",
     },
