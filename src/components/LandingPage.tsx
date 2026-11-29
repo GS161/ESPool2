@@ -134,6 +134,12 @@ export default function LandingPage() {
                     <a
                       key={item.href}
                       href={item.href}
+                      onClick={() =>
+                        trackEvent("nav_click", {
+                          section: item.href.replace("#", ""),
+                          device: "desktop",
+                        })
+                      }
                       className="text-[15px] font-normal text-white/90 hover:text-white hover:font-medium transition-all relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-0 after:bg-[#FF8000] hover:after:w-full after:transition-all"
                     >
                       {item.label}
@@ -234,7 +240,13 @@ export default function LandingPage() {
                       <li key={item.href}>
                         <a
                           href={item.href}
-                          onClick={() => setMobileMenuOpen(false)}
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            trackEvent("nav_click", {
+                              section: item.href.replace("#", ""),
+                              device: "mobile",
+                            });
+                          }}
                           className="block py-1.5 text-base font-medium text-white/90 hover:text-[#FF8000] transition-colors"
                         >
                           {item.label}

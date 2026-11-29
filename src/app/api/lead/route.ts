@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { track as vercelServerTrack } from "@vercel/analytics/server";
 import { validateLeadInput } from "@/lib/validation";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -38,6 +39,21 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   if (!isValid) {
     return NextResponse.json({ ok: false, errors }, { status: 422 });
+  }
+
+  // Server-side Vercel Web Analytics conversion event (non-PII metadata only)
+  try {
+    await vercelServerTrack(
+      "lead_submitted",
+      {
+        source: sanitized.source,
+        service: sanitized.service,
+        locale: sanitized.locale,
+      },
+      { headers: request.headers }
+    );
+  } catch {
+    // Safe fallback if Web Analytics is not yet enabled on the Vercel project
   }
 
   // Optional webhook integration via environment variable (HTTPS enforced per security policy)

@@ -1,6 +1,29 @@
-import { track as vercelTrack } from "@vercel/analytics";
+import { pageview as vercelPageview, track as vercelTrack } from "@vercel/analytics";
 
 export type ConsentChoice = "granted" | "denied";
+
+const SENSITIVE_QUERY_KEYS = new Set([
+  "email",
+  "phone",
+  "tel",
+  "name",
+  "message",
+  "token",
+]);
+
+export function sanitizeAnalyticsUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
 
 declare global {
   interface Window {
@@ -30,6 +53,8 @@ export function setAnalyticsConsent(choice: ConsentChoice): void {
   if (typeof window === "undefined") {
     return;
   }
+  const previousConsent = getStoredConsent();
+
   try {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, choice);
   } catch {
@@ -44,6 +69,14 @@ export function setAnalyticsConsent(choice: ConsentChoice): void {
       ad_personalization: "denied",
     });
   }
+
+  if (choice === "granted" && previousConsent === "denied") {
+    try {
+      vercelPageview({ path: window.location.pathname });
+    } catch {
+      // Safe fallback in local development
+    }
+  }
 }
 
 export function trackEvent(
@@ -51,6 +84,10 @@ export function trackEvent(
   params?: Record<string, string | number | boolean>
 ): void {
   if (typeof window === "undefined") {
+    return;
+  }
+
+  if (getStoredConsent() === "denied") {
     return;
   }
 

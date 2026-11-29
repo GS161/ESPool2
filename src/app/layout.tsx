@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Raleway, Montserrat } from "next/font/google";
 import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import VercelAnalytics from "@/components/VercelAnalytics";
 import "./globals.css";
 
 const raleway = Raleway({
@@ -114,8 +113,7 @@ export default function RootLayout({
         {typeof gaMeasurementId === "string" && gaMeasurementId.length > 0 && (
           <GoogleAnalytics gaId={gaMeasurementId} />
         )}
-        <Analytics />
-        <SpeedInsights />
+        <VercelAnalytics />
       </body>
     </html>
   );
