@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { TRANSLATIONS, type Locale } from "@/data/translations";
 import LeadForm from "@/components/LeadForm";
@@ -16,6 +16,16 @@ export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [portfolioIndex, setPortfolioIndex] = useState(0);
+  const [isDraggingPortfolio, setIsDraggingPortfolio] = useState(false);
+  const portfolioTrackRef = useRef<HTMLDivElement | null>(null);
+  const portfolioDragRef = useRef({
+    active: false,
+    moved: false,
+    startX: 0,
+    startScrollLeft: 0,
+  });
+  const portfolioAnimFrameRef = useRef<number | null>(null);
+  const programmaticScrollUntilRef = useRef(0);
   const [testimonialIndex, setTestimonialIndex] = useState(0);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -24,7 +34,6 @@ export default function LandingPage() {
 
   const dict = TRANSLATIONS[locale];
   const portfolioItems = dict.portfolio.items;
-  const activePortfolio = portfolioItems[portfolioIndex % portfolioItems.length];
 
   const testimonialItems = dict.testimonials.items;
   const activeTestimonial =
@@ -39,6 +48,52 @@ export default function LandingPage() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    return () => {
+      if (portfolioAnimFrameRef.current !== null) {
+        window.cancelAnimationFrame(portfolioAnimFrameRef.current);
+      }
+    };
+  }, []);
+
+  function cancelPortfolioAnimation() {
+    if (portfolioAnimFrameRef.current !== null) {
+      window.cancelAnimationFrame(portfolioAnimFrameRef.current);
+      portfolioAnimFrameRef.current = null;
+    }
+  }
+
+  function animatePortfolioScroll(track: HTMLDivElement, targetLeft: number) {
+    cancelPortfolioAnimation();
+
+    const startLeft = track.scrollLeft;
+    const distance = targetLeft - startLeft;
+    if (Math.abs(distance) < 1) {
+      track.scrollLeft = targetLeft;
+      return;
+    }
+
+    const durationMs = 520;
+    const startTime = performance.now();
+    programmaticScrollUntilRef.current = Date.now() + durationMs + 120;
+
+    function step(now: number) {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / durationMs);
+      // Smooth cubic ease-out
+      const eased = 1 - Math.pow(1 - progress, 3);
+      track.scrollLeft = startLeft + distance * eased;
+
+      if (progress < 1) {
+        portfolioAnimFrameRef.current = window.requestAnimationFrame(step);
+      } else {
+        portfolioAnimFrameRef.current = null;
+      }
+    }
+
+    portfolioAnimFrameRef.current = window.requestAnimationFrame(step);
+  }
 
   function openOrderModal(serviceName: string, ctaLocation: string) {
     setSelectedService(serviceName);
@@ -57,15 +112,125 @@ export default function LandingPage() {
     trackEvent("language_switch", { locale: nextLocale });
   }
 
+  function scrollToPortfolioCard(
+    targetIdx: number,
+    navigationSource: "prev" | "next" | "indicator" | "card"
+  ) {
+    const boundedIdx =
+      ((targetIdx % portfolioItems.length) + portfolioItems.length) %
+      portfolioItems.length;
+    const track = portfolioTrackRef.current;
+
+    if (track !== null) {
+      const cards = track.querySelectorAll<HTMLElement>("[data-portfolio-card]");
+      const targetCard = cards[boundedIdx];
+      if (targetCard !== undefined) {
+        const firstOffset = cards[0]?.offsetLeft ?? 0;
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        const desiredLeft = Math.min(
+          maxScroll,
+          Math.max(0, targetCard.offsetLeft - firstOffset)
+        );
+        animatePortfolioScroll(track, desiredLeft);
+      }
+    }
+
+    setPortfolioIndex(boundedIdx);
+    trackEvent("portfolio_navigate", {
+      project: portfolioItems[boundedIdx].id,
+      direction: navigationSource,
+    });
+  }
+
   function stepPortfolio(direction: -1 | 1) {
     const nextIdx =
       (portfolioIndex + direction + portfolioItems.length) %
       portfolioItems.length;
-    setPortfolioIndex(nextIdx);
-    trackEvent("portfolio_navigate", {
-      project: portfolioItems[nextIdx].id,
-      direction: direction === 1 ? "next" : "prev",
+    scrollToPortfolioCard(nextIdx, direction === 1 ? "next" : "prev");
+  }
+
+  function handlePortfolioScroll() {
+    if (Date.now() < programmaticScrollUntilRef.current) {
+      return;
+    }
+
+    const track = portfolioTrackRef.current;
+    if (track === null) {
+      return;
+    }
+
+    const cards = track.querySelectorAll<HTMLElement>("[data-portfolio-card]");
+    if (cards.length === 0) {
+      return;
+    }
+
+    if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 12) {
+      setPortfolioIndex((prev) =>
+        prev >= Math.max(0, cards.length - 3) ? prev : cards.length - 1
+      );
+      return;
+    }
+
+    const firstOffset = cards[0].offsetLeft;
+    let closestIdx = 0;
+    let smallestDistance = Number.POSITIVE_INFINITY;
+
+    cards.forEach((card, idx) => {
+      const cardStart = card.offsetLeft - firstOffset;
+      const distance = Math.abs(track.scrollLeft - cardStart);
+      if (distance < smallestDistance) {
+        smallestDistance = distance;
+        closestIdx = idx;
+      }
     });
+
+    setPortfolioIndex((prev) => (prev === closestIdx ? prev : closestIdx));
+  }
+
+  function handlePortfolioPointerDown(
+    event: React.PointerEvent<HTMLDivElement>
+  ) {
+    if (event.pointerType !== "mouse" || event.button !== 0) {
+      return;
+    }
+    const track = portfolioTrackRef.current;
+    if (track === null) {
+      return;
+    }
+    cancelPortfolioAnimation();
+    portfolioDragRef.current = {
+      active: true,
+      moved: false,
+      startX: event.clientX,
+      startScrollLeft: track.scrollLeft,
+    };
+    setIsDraggingPortfolio(true);
+  }
+
+  function handlePortfolioPointerMove(
+    event: React.PointerEvent<HTMLDivElement>
+  ) {
+    if (!portfolioDragRef.current.active) {
+      return;
+    }
+    const track = portfolioTrackRef.current;
+    if (track === null) {
+      return;
+    }
+    const deltaX = event.clientX - portfolioDragRef.current.startX;
+    if (Math.abs(deltaX) > 6) {
+      portfolioDragRef.current.moved = true;
+    }
+    programmaticScrollUntilRef.current = 0;
+    track.scrollLeft = portfolioDragRef.current.startScrollLeft - deltaX;
+  }
+
+  function handlePortfolioPointerEnd() {
+    if (!portfolioDragRef.current.active) {
+      return;
+    }
+    portfolioDragRef.current.active = false;
+    setIsDraggingPortfolio(false);
   }
 
   function stepTestimonial(direction: -1 | 1) {
@@ -493,98 +658,191 @@ export default function LandingPage() {
 
       {/* =====================================================================
           PORTFOLIO SECTION ("Our portfolio")
-          Left 72.5% #07142B dark block + overlapping right villa pool showcase
+          Horizontally scrollable multi-card showcase of completed European pools
       ====================================================================== */}
       <section
         id="portfolio"
-        className="relative overflow-hidden bg-white py-12 sm:py-16 lg:py-0"
+        className="relative isolate overflow-hidden bg-[#07142B] py-16 sm:py-24 lg:py-28"
       >
-        <div className="relative lg:py-20">
-          {/* Left architectural dark navy block matching Landing.png */}
+        {/* Ambient water-light glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-40 -top-40 -z-10 h-[520px] w-[520px] rounded-full bg-[#07358B]/45 blur-[120px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-48 right-[-10%] -z-10 h-[460px] w-[460px] rounded-full bg-[#FF8000]/10 blur-[120px]"
+        />
+
+        <div className="mx-auto max-w-[1300px] px-4 sm:px-8 lg:px-4">
+          {/* Heading & Subtitle */}
+          <div className="mb-10 max-w-[640px] sm:mb-12">
+            <h2 className="uikit-h2 text-white">{dict.portfolio.heading}</h2>
+            <p className="mt-4 text-sm leading-relaxed text-white/60 sm:text-[15px]">
+              {dict.portfolio.subtitle}
+            </p>
+          </div>
+        </div>
+
+        {/* Full-bleed horizontally scrollable track with always-visible left/right arrow buttons */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => stepPortfolio(-1)}
+            aria-label={dict.portfolio.prevLabel}
+            className="group absolute left-3 top-1/2 z-20 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/30 bg-[#FF8000] text-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-105 hover:border-white/60 hover:bg-[#FFB700] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#07142B] sm:left-6 sm:h-12 sm:w-12 cursor-pointer"
+          >
+            <svg
+              className="h-5 w-5 transition-transform group-hover:-translate-x-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              aria-hidden="true"
+            >
+              <path d="M15 5l-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => stepPortfolio(1)}
+            aria-label={dict.portfolio.nextLabel}
+            className="group absolute right-3 top-1/2 z-20 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/30 bg-[#FF8000] text-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-105 hover:border-white/60 hover:bg-[#FFB700] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#07142B] sm:right-6 sm:h-12 sm:w-12 cursor-pointer"
+          >
+            <svg
+              className="h-5 w-5 transition-transform group-hover:translate-x-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              aria-hidden="true"
+            >
+              <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+
           <div
-            className="absolute inset-y-0 left-0 w-full lg:w-[72.5%] bg-[#07142B] pointer-events-none"
-            aria-hidden="true"
-          />
-
-          <div className="relative z-10 mx-auto max-w-[1300px] px-4 sm:px-8 lg:px-4">
-            {/* Heading & Slider Controls Row */}
-            <div className="flex items-center justify-between mb-8 sm:mb-10">
-              <h2 className="uikit-h2 text-white">{dict.portfolio.heading}</h2>
-
-              {/* UI Kit Left/Right Arrow Controls */}
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => stepPortfolio(-1)}
-                  aria-label={dict.portfolio.prevLabel}
-                  className="group inline-flex h-10 w-12 items-center justify-center text-white lg:text-[#07142B]/75 hover:text-[#FF8000] lg:hover:text-[#FF8000] transition-colors cursor-pointer"
+            ref={portfolioTrackRef}
+            onScroll={handlePortfolioScroll}
+            onWheel={cancelPortfolioAnimation}
+            onTouchStart={cancelPortfolioAnimation}
+            onPointerDown={handlePortfolioPointerDown}
+            onPointerMove={handlePortfolioPointerMove}
+            onPointerUp={handlePortfolioPointerEnd}
+            onPointerLeave={handlePortfolioPointerEnd}
+            onPointerCancel={handlePortfolioPointerEnd}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                stepPortfolio(1);
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                stepPortfolio(-1);
+              }
+            }}
+            tabIndex={0}
+            role="region"
+            aria-label={dict.portfolio.heading}
+            className={`portfolio-scroll flex gap-4 overflow-x-auto px-4 pb-2 pt-1 sm:gap-6 sm:px-8 lg:px-[max(1rem,calc((100vw_-_1300px)/2_+_1rem))] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF8000] ${
+              isDraggingPortfolio
+                ? "cursor-grabbing select-none"
+                : "cursor-grab"
+            }`}
+          >
+            {portfolioItems.map((item, idx) => {
+              const isActive = idx === portfolioIndex;
+              return (
+                <article
+                  key={item.id}
+                  data-portfolio-card
+                  onClick={() => {
+                    if (!portfolioDragRef.current.moved) {
+                      scrollToPortfolioCard(idx, "card");
+                    }
+                  }}
+                  className={`group relative aspect-[4/5] w-[78vw] max-w-[340px] shrink-0 overflow-hidden rounded-2xl bg-[#10294F] transition-all duration-500 sm:w-[340px] sm:max-w-none lg:w-[400px] ${
+                    isActive
+                      ? "ring-2 ring-[#FF8000]/80 shadow-[0_30px_60px_-20px_rgba(255,128,0,0.35)]"
+                      : "ring-1 ring-white/10 hover:ring-white/30"
+                  }`}
                 >
-                  <svg
-                    className="h-5 w-8 transition-transform group-hover:-translate-x-1"
-                    viewBox="0 0 36 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    aria-hidden="true"
-                  >
-                    <path d="M35 8H2M8 2L2 8l6 6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
+                  <Image
+                    src={item.mainImage}
+                    alt={item.mainAlt}
+                    fill
+                    draggable={false}
+                    sizes="(max-width: 640px) 78vw, (max-width: 1024px) 340px, 400px"
+                    className={`object-cover ${
+                      item.imagePosition ?? "object-center"
+                    } select-none transition-transform duration-700 ease-out group-hover:scale-[1.06]`}
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07142B] via-[#07142B]/35 to-transparent" />
+
+                  {/* Top row: project number */}
+                  <div className="absolute inset-x-4 top-4 flex items-start justify-between sm:inset-x-5 sm:top-5">
+                    <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 font-heading text-xs font-semibold tracking-wider text-white backdrop-blur-md">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+
+                  {/* Bottom: project details over the photo */}
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+                    <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#FFB700]">
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                        <path d="M12 21s-7-6.2-7-11.5A7 7 0 0112 2.5a7 7 0 017 7C19 14.8 12 21 12 21z" strokeLinejoin="round" />
+                        <circle cx="12" cy="9.5" r="2.5" />
+                      </svg>
+                      {item.location}
+                    </p>
+                    <h3 className="mt-2 font-heading text-lg font-semibold leading-snug text-white sm:text-xl">
+                      {item.title}
+                    </h3>
+                    <p className="mt-4 inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] text-white/85 backdrop-blur-md sm:text-xs">
+                      {item.dimensions}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Counter + segmented, clickable progress bar */}
+        <div className="mx-auto mt-8 flex max-w-[1300px] items-center gap-5 px-4 sm:mt-10 sm:px-8 lg:px-4">
+          <span
+            aria-live="polite"
+            className="shrink-0 font-heading text-sm font-semibold tabular-nums text-white"
+          >
+            {String(portfolioIndex + 1).padStart(2, "0")}
+            <span className="text-white/35">
+              {" "}/ {String(portfolioItems.length).padStart(2, "0")}
+            </span>
+          </span>
+          <div className="flex flex-1 items-center gap-1.5 sm:max-w-[420px]">
+            {portfolioItems.map((item, idx) => {
+              const isActive = idx === portfolioIndex;
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  onClick={() => stepPortfolio(1)}
-                  aria-label={dict.portfolio.nextLabel}
-                  className="group inline-flex h-10 w-12 items-center justify-center text-white lg:text-[#07142B]/75 hover:text-[#FF8000] lg:hover:text-[#FF8000] transition-colors cursor-pointer"
+                  onClick={() => scrollToPortfolioCard(idx, "indicator")}
+                  aria-label={`${item.title} (${idx + 1}/${portfolioItems.length})`}
+                  aria-current={isActive ? "true" : undefined}
+                  className="group flex-1 py-2 cursor-pointer"
                 >
-                  <svg
-                    className="h-5 w-8 transition-transform group-hover:translate-x-1"
-                    viewBox="0 0 36 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    aria-hidden="true"
-                  >
-                    <path d="M1 8h33M28 2l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <span
+                    className={`block h-[3px] rounded-full transition-colors duration-300 ${
+                      isActive
+                        ? "bg-[#FF8000]"
+                        : idx < portfolioIndex
+                        ? "bg-white/45 group-hover:bg-white/70"
+                        : "bg-white/15 group-hover:bg-white/40"
+                    }`}
+                  />
                 </button>
-              </div>
-            </div>
-
-            {/* Layered Dual-Image Portfolio Stage */}
-            <div className="relative flex items-center">
-              {/* Left peeking secondary image (visible on desktop just like Landing.png) */}
-              <div className="hidden md:block relative h-[420px] lg:h-[580px] w-[220px] lg:w-[250px] shrink-0 overflow-hidden opacity-90">
-                <Image
-                  src={activePortfolio.sideImage}
-                  alt=""
-                  fill
-                  sizes="260px"
-                  className="object-cover"
-                />
-              </div>
-
-              {/* Featured Large Architectural Pool Photo extending right */}
-              <div className="relative w-full md:-ml-4 lg:mr-[-150px] aspect-[16/11] sm:aspect-[1264/1000] max-h-[680px] overflow-hidden shadow-2xl">
-                <Image
-                  key={activePortfolio.mainImage}
-                  src={activePortfolio.mainImage}
-                  alt={activePortfolio.mainAlt}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 1150px"
-                  className="object-cover transition-all duration-500"
-                />
-
-                {/* Subtle European project metadata caption */}
-                <div className="absolute bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-auto bg-[#07142B]/85 backdrop-blur-sm px-4 py-2.5 text-white border-l-2 border-[#FF8000]">
-                  <p className="font-heading text-xs sm:text-sm font-semibold">
-                    {activePortfolio.title}
-                  </p>
-                  <p className="text-[11px] sm:text-xs text-white/75 mt-0.5">
-                    {activePortfolio.location} &bull; {activePortfolio.dimensions}
-                  </p>
-                </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>

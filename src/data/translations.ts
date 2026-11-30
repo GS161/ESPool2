@@ -16,8 +16,8 @@ export interface PortfolioItem {
   location: string;
   dimensions: string;
   mainImage: string;
-  sideImage: string;
   mainAlt: string;
+  imagePosition?: string;
 }
 
 export interface ProcessStep {
@@ -68,6 +68,7 @@ export interface Dictionary {
   };
   portfolio: {
     heading: string;
+    subtitle: string;
     prevLabel: string;
     nextLabel: string;
     items: PortfolioItem[];
@@ -194,6 +195,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     portfolio: {
       heading: "Our portfolio",
+      subtitle:
+        "Browse completed residential, rooftop, and resort swimming pools across Europe — swipe, drag, or use the arrows to explore.",
       prevLabel: "Previous project",
       nextLabel: "Next project",
       items: [
@@ -203,7 +206,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Munich, Germany",
           dimensions: "12 × 5 m • Mosaic Overflow",
           mainImage: "/images/portfolio-villa.jpg",
-          sideImage: "/images/portfolio-aerial.jpg",
           mainAlt: "Modern glass-fronted European villa with turquoise mosaic swimming pool",
         },
         {
@@ -212,7 +214,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Marbella, Spain",
           dimensions: "15 × 6 m • Saltwater Skimmer",
           mainImage: "/images/contact-pool.jpg",
-          sideImage: "/images/experts-garden.jpg",
           mainAlt: "Luxury outdoor swimming pool at sunset with loungers and umbrellas",
         },
         {
@@ -221,17 +222,33 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Kraków, Poland",
           dimensions: "10 × 4.5 m • Heated Stone Deck",
           mainImage: "/images/experts-main.jpg",
-          sideImage: "/images/hero-front.jpg",
           mainAlt: "Secluded stone-deck residential pool surrounded by lush greenery",
+          imagePosition: "object-[50%_65%]",
+        },
+        {
+          id: "milan-rooftop",
+          title: "Skyline Rooftop Infinity Pool",
+          location: "Milan, Italy",
+          dimensions: "16 × 4 m • Panoramic Mosaic Edge",
+          mainImage: "/images/hero-front.jpg",
+          mainAlt: "Luxury rooftop infinity pool overlooking city skyline",
+          imagePosition: "object-[50%_72%]",
         },
         {
           id: "vienna-wellness",
-          title: "Tropical Courtyard & Lap Pool",
+          title: "Tropical Courtyard & Horizon Pool",
           location: "Vienna, Austria",
           dimensions: "14 × 4 m • Counter-Current System",
           mainImage: "/images/experts-garden.jpg",
-          sideImage: "/images/experts-lanes.jpg",
           mainAlt: "Landscaped garden swimming pool with natural stone coping",
+        },
+        {
+          id: "prague-lap",
+          title: "Indoor Wellness & Training Pool",
+          location: "Prague, Czechia",
+          dimensions: "25 × 8 m • 4-Lane Indoor Natatorium",
+          mainImage: "/images/experts-lanes.jpg",
+          mainAlt: "Indoor multi-lane competition and wellness swimming pool",
         },
       ],
     },
@@ -406,6 +423,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     portfolio: {
       heading: "Unser Portfolio",
+      subtitle:
+        "Entdecken Sie realisierte Privat-, Dachterrassen- und Resortpools in ganz Europa – zum Durchscrollen, Wischen oder Blättern.",
       prevLabel: "Vorheriges Projekt",
       nextLabel: "Nächstes Projekt",
       items: [
@@ -415,7 +434,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "München, Deutschland",
           dimensions: "12 × 5 m • Glasmosaik",
           mainImage: "/images/portfolio-villa.jpg",
-          sideImage: "/images/portfolio-aerial.jpg",
           mainAlt: "Moderne europäische Villa mit türkisfarbenem Mosaikpool",
         },
         {
@@ -424,7 +442,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Marbella, Spanien",
           dimensions: "15 × 6 m • Salzwasser-System",
           mainImage: "/images/contact-pool.jpg",
-          sideImage: "/images/experts-garden.jpg",
           mainAlt: "Luxuspool bei Sonnenuntergang",
         },
         {
@@ -433,17 +450,33 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Krakau, Polen",
           dimensions: "10 × 4,5 m • Wärmepumpe",
           mainImage: "/images/experts-main.jpg",
-          sideImage: "/images/hero-front.jpg",
           mainAlt: "Privater Außenpool im Grünen",
+          imagePosition: "object-[50%_65%]",
+        },
+        {
+          id: "milan-rooftop",
+          title: "Panorama-Dachterrassen-Infinitypool",
+          location: "Mailand, Italien",
+          dimensions: "16 × 4 m • Infinity-Mosaikkante",
+          mainImage: "/images/hero-front.jpg",
+          mainAlt: "Luxuriöser Rooftop-Infinitypool mit Blick auf die Skyline",
+          imagePosition: "object-[50%_72%]",
         },
         {
           id: "vienna-wellness",
-          title: "Garten- & Sportbecken",
+          title: "Garten- & Horizontbecken",
           location: "Wien, Österreich",
           dimensions: "14 × 4 m • Gegenstromanlage",
           mainImage: "/images/experts-garden.jpg",
-          sideImage: "/images/experts-lanes.jpg",
           mainAlt: "Gartenpool mit Natursteinumrandung",
+        },
+        {
+          id: "prague-lap",
+          title: "Indoor-Sport- & Wellnesshalle",
+          location: "Prag, Tschechien",
+          dimensions: "25 × 8 m • 4-Bahnen-Schwimmhalle",
+          mainImage: "/images/experts-lanes.jpg",
+          mainAlt: "Hallenbad mit mehreren Schwimmbahnen",
         },
       ],
     },
@@ -618,6 +651,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     portfolio: {
       heading: "Nasze portfolio",
+      subtitle:
+        "Zobacz zrealizowane baseny rezydencjalne, dachowe i hotelowe w całej Europie — przewijaj zdjęcia gestem, myszką lub strzałkami.",
       prevLabel: "Poprzedni projekt",
       nextLabel: "Następny projekt",
       items: [
@@ -627,7 +662,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Monachium, Niemcy",
           dimensions: "12 × 5 m • Mozaika szklana",
           mainImage: "/images/portfolio-villa.jpg",
-          sideImage: "/images/portfolio-aerial.jpg",
           mainAlt: "Nowoczesna willa z basenem wyłożonym turkusową mozaiką",
         },
         {
@@ -636,7 +670,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Marbella, Hiszpania",
           dimensions: "15 × 6 m • Elektroliza soli",
           mainImage: "/images/contact-pool.jpg",
-          sideImage: "/images/experts-garden.jpg",
           mainAlt: "Luksusowy basen zewnętrzny o zachodzie słońca",
         },
         {
@@ -645,8 +678,17 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Kraków, Polska",
           dimensions: "10 × 4,5 m • Pompa ciepła",
           mainImage: "/images/experts-main.jpg",
-          sideImage: "/images/hero-front.jpg",
           mainAlt: "Basen ogrodowy z kamiennym tarasem",
+          imagePosition: "object-[50%_65%]",
+        },
+        {
+          id: "milan-rooftop",
+          title: "Panoramiczny basen infinity na dachu",
+          location: "Mediolan, Włochy",
+          dimensions: "16 × 4 m • Krawędź infinity",
+          mainImage: "/images/hero-front.jpg",
+          mainAlt: "Luksusowy basen na dachu z widokiem na panoramę miasta",
+          imagePosition: "object-[50%_72%]",
         },
         {
           id: "vienna-wellness",
@@ -654,8 +696,15 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Wiedeń, Austria",
           dimensions: "14 × 4 m • System sportowy",
           mainImage: "/images/experts-garden.jpg",
-          sideImage: "/images/experts-lanes.jpg",
           mainAlt: "Basen w ogrodzie z naturalnym kamieniem",
+        },
+        {
+          id: "prague-lap",
+          title: "Kryta pływalnia sportowa i wellness",
+          location: "Praga, Czechy",
+          dimensions: "25 × 8 m • 4 tory pływackie",
+          mainImage: "/images/experts-lanes.jpg",
+          mainAlt: "Kryty basen pływacki z torami",
         },
       ],
     },
@@ -830,6 +879,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     portfolio: {
       heading: "Nuestro portafolio",
+      subtitle:
+        "Explore piscinas residenciales, de azotea y de resort realizadas en toda Europa: deslice, arrastre o use las flechas para recorrerlas.",
       prevLabel: "Proyecto anterior",
       nextLabel: "Proyecto siguiente",
       items: [
@@ -839,7 +890,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Múnich, Alemania",
           dimensions: "12 × 5 m • Mosaico Desbordante",
           mainImage: "/images/portfolio-villa.jpg",
-          sideImage: "/images/portfolio-aerial.jpg",
           mainAlt: "Villa moderna europea con piscina de mosaico turquesa",
         },
         {
@@ -848,7 +898,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Marbella, España",
           dimensions: "15 × 6 m • Cloración Salina",
           mainImage: "/images/contact-pool.jpg",
-          sideImage: "/images/experts-garden.jpg",
           mainAlt: "Piscina exterior de lujo al atardecer",
         },
         {
@@ -857,8 +906,17 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Cracovia, Polonia",
           dimensions: "10 × 4,5 m • Climatizada",
           mainImage: "/images/experts-main.jpg",
-          sideImage: "/images/hero-front.jpg",
           mainAlt: "Piscina residencial rodeada de naturaleza",
+          imagePosition: "object-[50%_65%]",
+        },
+        {
+          id: "milan-rooftop",
+          title: "Piscina Infinity Panorámica en Azotea",
+          location: "Milán, Italia",
+          dimensions: "16 × 4 m • Borde Infinito",
+          mainImage: "/images/hero-front.jpg",
+          mainAlt: "Piscina infinity en azotea con vistas al horizonte urbano",
+          imagePosition: "object-[50%_72%]",
         },
         {
           id: "vienna-wellness",
@@ -866,8 +924,15 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Viena, Austria",
           dimensions: "14 × 4 m • Piedra Natural",
           mainImage: "/images/experts-garden.jpg",
-          sideImage: "/images/experts-lanes.jpg",
           mainAlt: "Piscina ajardinada con borde de piedra",
+        },
+        {
+          id: "prague-lap",
+          title: "Piscina Cubierta Deportiva y Wellness",
+          location: "Praga, Chequia",
+          dimensions: "25 × 8 m • 4 Calles Interiores",
+          mainImage: "/images/experts-lanes.jpg",
+          mainAlt: "Piscina cubierta de entrenamiento con múltiples calles",
         },
       ],
     },
@@ -1042,6 +1107,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     portfolio: {
       heading: "Наша партфоліа",
+      subtitle:
+        "Азнаёмцеся з рэалізаванымі прыватнымі, дахавымі і курортнымі басейнамі па ўсёй Еўропе — гартайце фота жэстам, мышкай або стрэлкамі.",
       prevLabel: "Папярэдні праект",
       nextLabel: "Наступны праект",
       items: [
@@ -1051,7 +1118,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Мюнхен, Германія",
           dimensions: "12 × 5 м • Шкляная мазаіка",
           mainImage: "/images/portfolio-villa.jpg",
-          sideImage: "/images/portfolio-aerial.jpg",
           mainAlt: "Сучасная еўрапейская віла з бірузовым мазаічным басейнам",
         },
         {
@@ -1060,7 +1126,6 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Марбелья, Іспанія",
           dimensions: "15 × 6 м • Саляны электраліз",
           mainImage: "/images/contact-pool.jpg",
-          sideImage: "/images/experts-garden.jpg",
           mainAlt: "Прэміяльны адкрыты басейн з шэзлонгамі на захадзе сонца",
         },
         {
@@ -1069,17 +1134,33 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
           location: "Кракаў, Польшча",
           dimensions: "10 × 4,5 м • Падагрэў і натуральны камень",
           mainImage: "/images/experts-main.jpg",
-          sideImage: "/images/hero-front.jpg",
           mainAlt: "Прыватны басейн з каменнай тэрасай сярод зеляніны",
+          imagePosition: "object-[50%_65%]",
+        },
+        {
+          id: "milan-rooftop",
+          title: "Панарамны інфініці-басейн на даху",
+          location: "Мілан, Італія",
+          dimensions: "16 × 4 м • Мазаічны пераліў",
+          mainImage: "/images/hero-front.jpg",
+          mainAlt: "Прэміяльны басейн на даху з выглядам на горад",
+          imagePosition: "object-[50%_72%]",
         },
         {
           id: "vienna-wellness",
-          title: "Садовы і спартыўны басейн",
+          title: "Садовы і гарызонтны басейн",
           location: "Вена, Аўстрыя",
           dimensions: "14 × 4 м • Сістэма супрацьтоку",
           mainImage: "/images/experts-garden.jpg",
-          sideImage: "/images/experts-lanes.jpg",
           mainAlt: "Добраўпарадкаваны садовы басейн з каменным бортам",
+        },
+        {
+          id: "prague-lap",
+          title: "Крыты спартыўны і wellness-басейн",
+          location: "Прага, Чэхія",
+          dimensions: "25 × 8 м • 4 плавальныя дарожкі",
+          mainImage: "/images/experts-lanes.jpg",
+          mainAlt: "Крыты басейн з плавальнымі дарожкамі",
         },
       ],
     },

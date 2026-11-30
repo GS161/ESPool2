@@ -170,3 +170,12 @@ h4,
   background-color: #c5d4ec;
   border-radius: 9999px;
 }
+
+/* Portfolio gallery hides its native scrollbar; the segmented progress bar replaces it */
+.portfolio-scroll {
+  scrollbar-width: none;
+}
+
+.portfolio-scroll::-webkit-scrollbar {
+  display: none;
+}
