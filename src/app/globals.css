@@ -159,11 +159,13 @@ h4,
   box-shadow: none;
 }
 
-/* Portfolio gallery hides its native scrollbar; the segmented progress bar replaces it */
-.portfolio-scroll {
+/* Swipe tracks hide their native scrollbar; the progress bar / dots replace it */
+.portfolio-scroll,
+.services-scroll {
   scrollbar-width: none;
 }
 
-.portfolio-scroll::-webkit-scrollbar {
+.portfolio-scroll::-webkit-scrollbar,
+.services-scroll::-webkit-scrollbar {
   display: none;
 }
