@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import type { Dictionary, Locale } from "@/data/translations";
+import { CONTACT_EMAIL, CONTACT_PHONE } from "@/data/contact";
 import { validateLeadInput, type LeadFieldErrors } from "@/lib/validation";
 import { trackEvent } from "@/lib/analytics";
 
@@ -32,6 +33,7 @@ export default function LeadForm({
   const [referenceId, setReferenceId] = useState<string | null>(null);
 
   const isModal = variant === "modal";
+  const fieldId = useId();
 
   function clearFieldError(field: keyof LeadFieldErrors) {
     if (errors[field] !== undefined) {
@@ -178,7 +180,11 @@ export default function LeadForm({
 
       {/* Name Field */}
       <div className="relative">
+        <label htmlFor={`${fieldId}-name`} className="sr-only">
+          {dict.form.namePlaceholder}
+        </label>
         <input
+          id={`${fieldId}-name`}
           type="text"
           name="name"
           autoComplete="name"
@@ -205,7 +211,11 @@ export default function LeadForm({
 
       {/* Email Field with UI Kit Orange Validation Tooltip */}
       <div className="relative">
+        <label htmlFor={`${fieldId}-email`} className="sr-only">
+          {dict.form.emailPlaceholder}
+        </label>
         <input
+          id={`${fieldId}-email`}
           type="email"
           name="email"
           autoComplete="email"
@@ -232,7 +242,11 @@ export default function LeadForm({
 
       {/* Phone Field */}
       <div className="relative">
+        <label htmlFor={`${fieldId}-phone`} className="sr-only">
+          {dict.form.phonePlaceholder}
+        </label>
         <input
+          id={`${fieldId}-phone`}
           type="tel"
           name="phone"
           autoComplete="tel"
@@ -259,9 +273,13 @@ export default function LeadForm({
 
       {/* Message Textarea */}
       <div>
+        <label htmlFor={`${fieldId}-message`} className="sr-only">
+          {dict.form.messagePlaceholder}
+        </label>
         <textarea
+          id={`${fieldId}-message`}
           name="message"
-          rows={isModal ? 4 : 4}
+          rows={4}
           placeholder={dict.form.messagePlaceholder}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -271,7 +289,14 @@ export default function LeadForm({
 
       {serverError !== null && (
         <p role="alert" className="text-xs font-medium text-[#FF8000]">
-          {serverError}
+          {serverError}{" "}
+          <a href={`tel:${CONTACT_PHONE}`} className="underline hover:text-[#07142B]">
+            {CONTACT_PHONE}
+          </a>
+          {" · "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="underline hover:text-[#07142B]">
+            {CONTACT_EMAIL}
+          </a>
         </p>
       )}
 

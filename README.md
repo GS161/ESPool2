@@ -26,5 +26,5 @@ Open `http://localhost:3000`.
 2. Import the project at [vercel.com/new](https://vercel.com/new) — Vercel auto-detects Next.js with zero configuration required.
 3. In **Vercel Project Settings → Environment Variables**, add:
    - `NEXT_PUBLIC_GA_MEASUREMENT_ID` = `G-XXXXXXXXXX` (your Google Analytics 4 Measurement ID)
-   - *(Optional)* `LEAD_WEBHOOK_URL` = `https://...` (HTTPS webhook to forward submitted pool inquiries to CRM/Slack/email)
+   - **(Required)** `LEAD_WEBHOOK_URL` = `https://...` (HTTPS webhook that receives submitted pool inquiries in your CRM/Slack/email). Without it the contact form returns an error, so no inquiry is silently lost.
 4. Enable **Web Analytics** and **Speed Insights** under the **Analytics** tab in your Vercel dashboard.

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { TRANSLATIONS, type Locale } from "@/data/translations";
+import { CONTACT_EMAIL, CONTACT_PHONE } from "@/data/contact";
 import LeadForm from "@/components/LeadForm";
 import ApplicationModal from "@/components/ApplicationModal";
 import CookieBanner from "@/components/CookieBanner";
@@ -14,6 +15,12 @@ export default function LandingPage() {
   const [locale, setLocale] = useState<Locale>("en");
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const heroHeaderRef = useRef<HTMLElement | null>(null);
+  const contactsRef = useRef<HTMLElement | null>(null);
+  const [pastHeroHeader, setPastHeroHeader] = useState(false);
+  const [contactsInView, setContactsInView] = useState(false);
 
   const [portfolioIndex, setPortfolioIndex] = useState(0);
   const [isDraggingPortfolio, setIsDraggingPortfolio] = useState(false);
@@ -36,8 +43,10 @@ export default function LandingPage() {
   const portfolioItems = dict.portfolio.items;
 
   const testimonialItems = dict.testimonials.items;
-  const activeTestimonial =
-    testimonialItems[testimonialIndex % testimonialItems.length];
+  const activeTestimonialIdx = testimonialIndex % testimonialItems.length;
+
+  const showMobileActionBar =
+    pastHeroHeader && !contactsInView && !cookieBannerVisible;
 
   useEffect(() => {
     if (getStoredConsent() === null) {
@@ -48,6 +57,53 @@ export default function LandingPage() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    const headerEl = heroHeaderRef.current;
+    const contactsEl = contactsRef.current;
+    if (headerEl === null || contactsEl === null) {
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === headerEl) {
+          setPastHeroHeader(!entry.isIntersecting);
+        } else {
+          setContactsInView(entry.isIntersecting);
+        }
+      }
+    });
+    observer.observe(headerEl);
+    observer.observe(contactsEl);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!langMenuOpen && !mobileMenuOpen) {
+      return;
+    }
+    function onPointerDown(e: PointerEvent) {
+      if (
+        langMenuRef.current !== null &&
+        e.target instanceof Node &&
+        !langMenuRef.current.contains(e.target)
+      ) {
+        setLangMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setLangMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [langMenuOpen, mobileMenuOpen]);
 
   useEffect(() => {
     return () => {
@@ -245,12 +301,95 @@ export default function LandingPage() {
   }
 
   const navItems = [
-    { href: "#about", label: dict.nav.about },
     { href: "#services", label: dict.nav.services },
-    { href: "#approach", label: dict.nav.products },
+    { href: "#about", label: dict.nav.about },
     { href: "#portfolio", label: dict.nav.portfolio },
+    { href: "#approach", label: dict.nav.approach },
     { href: "#contacts", label: dict.nav.contacts },
   ];
+
+  function renderDesktopNavLinks(location: "hero" | "sticky") {
+    return navItems.map((item) => (
+      <a
+        key={item.href}
+        href={item.href}
+        onClick={() =>
+          trackEvent("nav_click", {
+            section: item.href.replace("#", ""),
+            device: "desktop",
+            location,
+          })
+        }
+        className="text-[15px] font-normal text-white/90 hover:text-white transition-colors relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-0 after:bg-[#FF8000] hover:after:w-full after:transition-all"
+      >
+        {item.label}
+      </a>
+    ));
+  }
+
+  function renderHamburgerButton() {
+    return (
+      <button
+        type="button"
+        onClick={() => setMobileMenuOpen((prev) => !prev)}
+        aria-expanded={mobileMenuOpen}
+        aria-label="Toggle navigation menu"
+        className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-[2px] border border-white/25 text-white hover:border-[#FF8000] hover:text-[#FF8000] transition-colors cursor-pointer"
+      >
+        <svg
+          className="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          {mobileMenuOpen ? (
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
+          ) : (
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M4 7h16M4 12h16M4 17h16"
+            />
+          )}
+        </svg>
+      </button>
+    );
+  }
+
+  function renderMobileNav() {
+    return (
+      <nav
+        aria-label="Mobile"
+        className="lg:hidden border-t border-white/15 bg-[#07142B]/95 px-6 py-4 backdrop-blur-md"
+      >
+        <ul className="flex flex-col gap-3">
+          {navItems.map((item) => (
+            <li key={item.href}>
+              <a
+                href={item.href}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  trackEvent("nav_click", {
+                    section: item.href.replace("#", ""),
+                    device: "mobile",
+                  });
+                }}
+                className="block py-1.5 text-base font-medium text-white/90 hover:text-[#FF8000] transition-colors"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#07142B]">
@@ -281,7 +420,10 @@ export default function LandingPage() {
             </div>
 
             {/* Header Bar inside Hero */}
-            <header className="relative z-20 border-b border-white/20">
+            <header
+              ref={heroHeaderRef}
+              className="relative z-20 border-b border-white/20"
+            >
               <div className="mx-auto flex max-w-[1300px] items-center justify-between px-4 py-4 sm:px-8 lg:px-4 lg:py-5">
                 <a
                   href="#"
@@ -295,26 +437,12 @@ export default function LandingPage() {
                   aria-label="Primary"
                   className="hidden lg:flex items-center gap-9"
                 >
-                  {navItems.map((item) => (
-                    <a
-                      key={item.href}
-                      href={item.href}
-                      onClick={() =>
-                        trackEvent("nav_click", {
-                          section: item.href.replace("#", ""),
-                          device: "desktop",
-                        })
-                      }
-                      className="text-[15px] font-normal text-white/90 hover:text-white hover:font-medium transition-all relative after:content-[''] after:absolute after:left-0 after:-bottom-1 after:h-[2px] after:w-0 after:bg-[#FF8000] hover:after:w-full after:transition-all"
-                    >
-                      {item.label}
-                    </a>
-                  ))}
+                  {renderDesktopNavLinks("hero")}
                 </nav>
 
                 {/* Language Switcher + Mobile Hamburger */}
                 <div className="flex items-center gap-3">
-                  <div className="relative">
+                  <div ref={langMenuRef} className="relative">
                     <button
                       type="button"
                       onClick={() => setLangMenuOpen((prev) => !prev)}
@@ -361,66 +489,12 @@ export default function LandingPage() {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setMobileMenuOpen((prev) => !prev)}
-                    aria-expanded={mobileMenuOpen}
-                    aria-label="Toggle navigation menu"
-                    className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-[2px] border border-white/25 text-white hover:border-[#FF8000] hover:text-[#FF8000] transition-colors cursor-pointer"
-                  >
-                    <svg
-                      className="h-5 w-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden="true"
-                    >
-                      {mobileMenuOpen ? (
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M6 18L18 6M6 6l12 12"
-                        />
-                      ) : (
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M4 7h16M4 12h16M4 17h16"
-                        />
-                      )}
-                    </svg>
-                  </button>
+                  {renderHamburgerButton()}
                 </div>
               </div>
 
-              {/* Mobile Navigation Drawer */}
-              {mobileMenuOpen && (
-                <nav
-                  aria-label="Mobile"
-                  className="lg:hidden border-t border-white/15 bg-[#07142B]/95 px-6 py-4 backdrop-blur-md"
-                >
-                  <ul className="flex flex-col gap-3">
-                    {navItems.map((item) => (
-                      <li key={item.href}>
-                        <a
-                          href={item.href}
-                          onClick={() => {
-                            setMobileMenuOpen(false);
-                            trackEvent("nav_click", {
-                              section: item.href.replace("#", ""),
-                              device: "mobile",
-                            });
-                          }}
-                          className="block py-1.5 text-base font-medium text-white/90 hover:text-[#FF8000] transition-colors"
-                        >
-                          {item.label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-              )}
+              {/* Mobile Navigation Drawer (moves to the compact header once this one scrolls away) */}
+              {mobileMenuOpen && !pastHeroHeader && renderMobileNav()}
             </header>
 
             {/* Hero Body Content */}
@@ -530,11 +604,12 @@ export default function LandingPage() {
             {dict.services.heading}
           </h2>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+          {/* Flex-wrap (not grid) so an odd last card is centered on tablets instead of leaving a gap */}
+          <div className="flex flex-wrap justify-center gap-6 lg:gap-5">
             {dict.services.items.map((service) => (
               <article
                 key={service.id}
-                className="flex flex-col bg-white shadow-[0_14px_34px_rgba(7,20,43,0.07)] transition-transform duration-200 hover:-translate-y-1"
+                className="flex w-full flex-col bg-white shadow-[0_14px_34px_rgba(7,20,43,0.07)] transition-transform duration-200 hover:-translate-y-1 md:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
               >
                 <div className="relative aspect-[420/400] w-full overflow-hidden bg-[#07142B]">
                   <Image
@@ -690,7 +765,7 @@ export default function LandingPage() {
             type="button"
             onClick={() => stepPortfolio(-1)}
             aria-label={dict.portfolio.prevLabel}
-            className="group absolute left-3 top-1/2 z-20 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/30 bg-[#FF8000] text-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-105 hover:border-white/60 hover:bg-[#FFB700] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#07142B] sm:left-6 sm:h-12 sm:w-12 cursor-pointer"
+            className="group absolute left-3 top-1/2 z-20 hidden sm:inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/30 bg-[#FF8000] text-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-105 hover:border-white/60 hover:bg-[#FFB700] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#07142B] sm:left-6 sm:h-12 sm:w-12 cursor-pointer"
           >
             <svg
               className="h-5 w-5 transition-transform group-hover:-translate-x-0.5"
@@ -708,7 +783,7 @@ export default function LandingPage() {
             type="button"
             onClick={() => stepPortfolio(1)}
             aria-label={dict.portfolio.nextLabel}
-            className="group absolute right-3 top-1/2 z-20 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/30 bg-[#FF8000] text-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-105 hover:border-white/60 hover:bg-[#FFB700] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#07142B] sm:right-6 sm:h-12 sm:w-12 cursor-pointer"
+            className="group absolute right-3 top-1/2 z-20 hidden sm:inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/30 bg-[#FF8000] text-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-105 hover:border-white/60 hover:bg-[#FFB700] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#07142B] sm:right-6 sm:h-12 sm:w-12 cursor-pointer"
           >
             <svg
               className="h-5 w-5 transition-transform group-hover:translate-x-0.5"
@@ -829,7 +904,7 @@ export default function LandingPage() {
                   onClick={() => scrollToPortfolioCard(idx, "indicator")}
                   aria-label={`${item.title} (${idx + 1}/${portfolioItems.length})`}
                   aria-current={isActive ? "true" : undefined}
-                  className="group flex-1 py-2 cursor-pointer"
+                  className="group flex-1 py-3 cursor-pointer"
                 >
                   <span
                     className={`block h-[3px] rounded-full transition-colors duration-300 ${
@@ -884,9 +959,10 @@ export default function LandingPage() {
 
       {/* =====================================================================
           TESTIMONIALS SECTION ("Our clients say")
-          Fixed section & card dimensions so layout never shifts regardless of quote length
+          All quotes share one grid cell, so the card is always as tall as the longest
+          quote and switching reviews never shifts the layout (in any language or width)
       ====================================================================== */}
-      <section className="relative flex h-[520px] sm:h-[540px] lg:h-[600px] items-center overflow-hidden">
+      <section className="relative flex min-h-[520px] sm:min-h-[540px] lg:min-h-[600px] items-center overflow-hidden py-14 sm:py-16">
         {/* Background Pool Terrace Photo + Dark Overlay */}
         <div className="absolute inset-0 pointer-events-none select-none">
           <Image
@@ -900,15 +976,15 @@ export default function LandingPage() {
         </div>
 
         <div className="relative z-10 mx-auto w-full max-w-[1300px] px-4 sm:px-8 lg:px-4">
-          <h2 className="uikit-h2 truncate text-white mb-6 sm:mb-9 lg:pl-16">
+          <h2 className="uikit-h2 text-white mb-6 sm:mb-9 lg:pl-16">
             {dict.testimonials.heading}
           </h2>
 
-          {/* Centered White Quote Card with locked height & width */}
-          <div className="relative mx-auto h-[350px] sm:h-[310px] lg:h-[300px] w-full max-w-[1040px] bg-white px-4 py-7 sm:px-12 sm:py-9 shadow-2xl">
+          {/* Centered White Quote Card */}
+          <div className="relative mx-auto w-full max-w-[1040px] bg-white px-5 pt-14 pb-5 sm:min-h-[310px] sm:px-12 sm:py-9 lg:min-h-[300px] shadow-2xl">
             {/* Oversized UI Kit Pale Blue Quote Icon */}
             <svg
-              className="pointer-events-none select-none absolute left-5 top-3 h-14 w-16 sm:left-10 sm:top-4 sm:h-20 sm:w-24 text-[#DCE6F7]"
+              className="pointer-events-none select-none absolute left-5 top-3 h-10 w-12 sm:left-10 sm:top-4 sm:h-20 sm:w-24 text-[#DCE6F7]"
               viewBox="0 0 96 76"
               fill="currentColor"
               aria-hidden="true"
@@ -916,7 +992,7 @@ export default function LandingPage() {
               <path d="M0 76V42.4C0 28.5 3.4 17.7 10.2 10 17.1 2.3 26.8-0.9 39.2 0.3v15.8c-7.5 0.3-13 2.5-16.6 6.6-3.5 4.1-5.3 9.8-5.3 17.1H37V76H0zm56.8 0V42.4c0-13.9 3.4-24.7 10.2-32.4C73.9 2.3 83.6-0.9 96 0.3v15.8c-7.5 0.3-13 2.5-16.6 6.6-3.5 4.1-5.3 9.8-5.3 17.1h19.7V76H56.8z" />
             </svg>
 
-            <div className="relative z-10 flex h-full w-full items-center justify-between gap-2 sm:gap-8">
+            <div className="relative z-10 flex w-full flex-wrap items-center justify-center gap-x-10 gap-y-3 sm:min-h-[232px] sm:flex-nowrap sm:justify-between sm:gap-8">
               <button
                 type="button"
                 onClick={() => stepTestimonial(-1)}
@@ -935,21 +1011,35 @@ export default function LandingPage() {
                 </svg>
               </button>
 
-              <blockquote className="flex h-full w-full flex-1 max-w-[740px] flex-col justify-between text-center overflow-hidden">
-                <div className="testimonial-scroll flex flex-1 justify-center overflow-y-auto px-1">
-                  <p className="my-auto w-full italic text-[13.5px] sm:text-[15px] leading-relaxed text-[#07142B]/85">
-                    {activeTestimonial.quote}
-                  </p>
-                </div>
-                <footer className="mt-3 shrink-0 min-h-[44px] flex flex-col justify-end">
-                  <cite className="not-italic font-heading text-base font-semibold text-[#07142B] truncate">
-                    {activeTestimonial.author}
-                  </cite>
-                  <span className="block text-xs text-[#07142B]/55 mt-0.5 truncate">
-                    {activeTestimonial.location}
-                  </span>
-                </footer>
-              </blockquote>
+              <div
+                aria-live="polite"
+                className="order-first grid w-full max-w-[740px] sm:order-none sm:flex-1"
+              >
+                {testimonialItems.map((item, idx) => {
+                  const isActive = idx === activeTestimonialIdx;
+                  return (
+                    <blockquote
+                      key={item.id}
+                      aria-hidden={!isActive}
+                      className={`col-start-1 row-start-1 flex flex-col justify-center text-center transition-[opacity,visibility] duration-300 ${
+                        isActive ? "visible opacity-100" : "invisible opacity-0"
+                      }`}
+                    >
+                      <p className="italic text-[13.5px] sm:text-[15px] leading-relaxed text-[#07142B]/85">
+                        {item.quote}
+                      </p>
+                      <footer className="mt-4 flex flex-col">
+                        <cite className="not-italic font-heading text-base font-semibold text-[#07142B]">
+                          {item.author}
+                        </cite>
+                        <span className="block text-xs text-[#07142B]/55 mt-0.5">
+                          {item.location}
+                        </span>
+                      </footer>
+                    </blockquote>
+                  );
+                })}
+              </div>
 
               <button
                 type="button"
@@ -978,6 +1068,7 @@ export default function LandingPage() {
       ====================================================================== */}
       <section
         id="contacts"
+        ref={contactsRef}
         className="bg-[#F0F5FF] py-16 sm:py-24"
       >
         <div className="mx-auto max-w-[1300px] px-4 sm:px-8 lg:px-4">
@@ -1021,7 +1112,8 @@ export default function LandingPage() {
       {/* =====================================================================
           FOOTER (#07142B with subtle Europe silhouette map)
       ====================================================================== */}
-      <footer className="relative overflow-hidden bg-[#07142B] text-white pt-14 pb-8 sm:pt-16 sm:pb-10">
+      {/* Extra bottom padding below lg keeps the mobile action bar from covering footer content */}
+      <footer className="relative overflow-hidden bg-[#07142B] text-white pt-14 pb-28 sm:pt-16 lg:pb-10">
         {/* Extracted Europe map silhouette centered behind columns */}
         <div
           className="pointer-events-none select-none absolute inset-0 flex items-center justify-center opacity-95"
@@ -1119,20 +1211,20 @@ export default function LandingPage() {
               <div className="mt-3 space-y-1 text-sm text-white/80">
                 <p>
                   <a
-                    href="tel:+37064860438"
+                    href={`tel:${CONTACT_PHONE}`}
                     onClick={() => trackEvent("contact_link_click", { type: "phone" })}
                     className="hover:text-[#FF8000] transition-colors"
                   >
-                    +37064860438
+                    {CONTACT_PHONE}
                   </a>
                 </p>
                 <p>
                   <a
-                    href="mailto:1842580@gmail.com"
+                    href={`mailto:${CONTACT_EMAIL}`}
                     onClick={() => trackEvent("contact_link_click", { type: "email" })}
                     className="hover:text-[#FF8000] transition-colors"
                   >
-                    1842580@gmail.com
+                    {CONTACT_EMAIL}
                   </a>
                 </p>
               </div>
@@ -1140,7 +1232,9 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-xs text-white/55">
-            <span>{dict.footer.rights}</span>
+            <span>
+              &copy; ESpool. {dict.footer.rights}
+            </span>
             <span className="hidden sm:inline" aria-hidden="true">
               &bull;
             </span>
@@ -1154,6 +1248,86 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Compact sticky header: slides in once the hero header has scrolled out of view */}
+      <div
+        inert={!pastHeroHeader}
+        className={`fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-[#07142B]/90 shadow-[0_8px_24px_rgba(7,20,43,0.25)] backdrop-blur-md transition-transform duration-300 ${
+          pastHeroHeader ? "translate-y-0" : "-translate-y-full"
+        }`}
+      >
+        <div className="mx-auto flex max-w-[1300px] items-center justify-between px-4 py-3 sm:px-8 lg:px-4">
+          <a
+            href="#"
+            className="font-heading text-xl font-bold tracking-tight text-white"
+          >
+            ESpool
+          </a>
+
+          <nav
+            aria-label="Primary (compact)"
+            className="hidden lg:flex items-center gap-9"
+          >
+            {renderDesktopNavLinks("sticky")}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden lg:block">
+              <button
+                type="button"
+                onClick={() => openOrderModal("turnkey_pool", "sticky_header")}
+                className="uikit-btn-primary py-2.5! px-6!"
+              >
+                {dict.hero.cta}
+              </button>
+            </div>
+            {renderHamburgerButton()}
+          </div>
+        </div>
+
+        {mobileMenuOpen && pastHeroHeader && renderMobileNav()}
+      </div>
+
+      {/* Mobile Call / Order action bar */}
+      <div
+        inert={!showMobileActionBar}
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#07142B]/95 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md transition-transform duration-300 lg:hidden ${
+          showMobileActionBar ? "translate-y-0" : "translate-y-full"
+        }`}
+      >
+        <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
+          <a
+            href={`tel:${CONTACT_PHONE}`}
+            onClick={() =>
+              trackEvent("contact_link_click", { type: "phone", location: "mobile_bar" })
+            }
+            className="inline-flex items-center justify-center gap-2 rounded-[2px] border border-white/30 px-3 text-[0.9375rem] font-medium text-white transition-colors hover:border-[#FF8000] hover:text-[#FF8000]"
+          >
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"
+              />
+            </svg>
+            {dict.nav.call}
+          </a>
+          <button
+            type="button"
+            onClick={() => openOrderModal("turnkey_pool", "mobile_bar")}
+            className="uikit-btn-primary w-full px-3!"
+          >
+            {dict.hero.cta}
+          </button>
+        </div>
+      </div>
 
       {/* UI Kit Application Modal */}
       <ApplicationModal
