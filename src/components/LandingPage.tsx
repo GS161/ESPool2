@@ -22,6 +22,9 @@ export default function LandingPage() {
   const [pastHeroHeader, setPastHeroHeader] = useState(false);
   const [contactsInView, setContactsInView] = useState(false);
 
+  const [serviceIndex, setServiceIndex] = useState(0);
+  const servicesTrackRef = useRef<HTMLDivElement | null>(null);
+
   const [portfolioIndex, setPortfolioIndex] = useState(0);
   const [isDraggingPortfolio, setIsDraggingPortfolio] = useState(false);
   const portfolioTrackRef = useRef<HTMLDivElement | null>(null);
@@ -166,6 +169,60 @@ export default function LandingPage() {
     setLangMenuOpen(false);
     setMobileMenuOpen(false);
     trackEvent("language_switch", { locale: nextLocale });
+  }
+
+  function handleServicesScroll() {
+    const track = servicesTrackRef.current;
+    if (track === null) {
+      return;
+    }
+    const cards = track.querySelectorAll<HTMLElement>("[data-service-card]");
+    if (cards.length === 0) {
+      return;
+    }
+
+    if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) {
+      setServiceIndex(cards.length - 1);
+      return;
+    }
+
+    const firstOffset = cards[0].offsetLeft;
+    let closestIdx = 0;
+    let smallestDistance = Number.POSITIVE_INFINITY;
+    cards.forEach((card, idx) => {
+      const distance = Math.abs(
+        track.scrollLeft - (card.offsetLeft - firstOffset)
+      );
+      if (distance < smallestDistance) {
+        smallestDistance = distance;
+        closestIdx = idx;
+      }
+    });
+    setServiceIndex(closestIdx);
+  }
+
+  function scrollToServiceCard(targetIdx: number) {
+    const track = servicesTrackRef.current;
+    if (track === null) {
+      return;
+    }
+    const cards = track.querySelectorAll<HTMLElement>("[data-service-card]");
+    const targetCard = cards[targetIdx];
+    if (targetCard === undefined) {
+      return;
+    }
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    track.scrollTo({
+      left: targetCard.offsetLeft - cards[0].offsetLeft,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+    setServiceIndex(targetIdx);
+    trackEvent("services_navigate", {
+      service: dict.services.items[targetIdx].id,
+      locale,
+    });
   }
 
   function scrollToPortfolioCard(
@@ -604,19 +661,27 @@ export default function LandingPage() {
             {dict.services.heading}
           </h2>
 
-          {/* Flex-wrap (not grid) so an odd last card is centered on tablets instead of leaving a gap */}
-          <div className="flex flex-wrap justify-center gap-6 lg:gap-5">
+          {/* Phones: swipeable snap carousel with the next card peeking in.
+              Tablet+: flex-wrap (not grid) so an odd last card is centered instead of leaving a gap */}
+          <div
+            ref={servicesTrackRef}
+            onScroll={handleServicesScroll}
+            role="region"
+            aria-label={dict.services.heading}
+            className="services-scroll -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-1 pb-6 md:mx-0 md:flex-wrap md:justify-center md:gap-6 md:overflow-visible md:p-0 lg:gap-5"
+          >
             {dict.services.items.map((service) => (
               <article
                 key={service.id}
-                className="flex w-full flex-col bg-white shadow-[0_14px_34px_rgba(7,20,43,0.07)] transition-transform duration-200 hover:-translate-y-1 md:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
+                data-service-card
+                className="flex w-[85%] max-w-[420px] shrink-0 snap-start flex-col bg-white shadow-[0_14px_34px_rgba(7,20,43,0.07)] transition-transform duration-200 md:w-[calc((100%-1.5rem)/2)] md:max-w-none md:hover:-translate-y-1 lg:w-[calc((100%-2.5rem)/3)]"
               >
-                <div className="relative aspect-[420/400] w-full overflow-hidden bg-[#07142B]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#07142B] md:aspect-[420/400]">
                   <Image
                     src={service.image}
                     alt={service.imageAlt}
                     fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 420px"
+                    sizes="(max-width: 768px) 85vw, (max-width: 1024px) 50vw, 420px"
                     className="object-cover transition-transform duration-500 hover:scale-105"
                   />
                 </div>
@@ -659,6 +724,28 @@ export default function LandingPage() {
                 </div>
               </article>
             ))}
+          </div>
+
+          <div className="flex items-center justify-center gap-1 md:hidden">
+            {dict.services.items.map((service, idx) => {
+              const isActive = idx === serviceIndex;
+              return (
+                <button
+                  key={service.id}
+                  type="button"
+                  onClick={() => scrollToServiceCard(idx)}
+                  aria-label={service.title}
+                  aria-current={isActive ? "true" : undefined}
+                  className="flex h-10 items-center px-2 cursor-pointer"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-all duration-300 ${
+                      isActive ? "w-6 bg-[#FF8000]" : "w-2 bg-[#07142B]/25"
+                    }`}
+                  />
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
