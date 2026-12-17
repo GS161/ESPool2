@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { track as vercelServerTrack } from "@vercel/analytics/server";
 import { validateLeadInput } from "@/lib/validation";
+import { isOrderEmailConfigured, sendOrderEmail } from "@/lib/orderEmail";
 
 export async function POST(request: Request): Promise<NextResponse> {
   let body: unknown;
@@ -41,45 +42,64 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ ok: false, errors }, { status: 422 });
   }
 
-  // The webhook is the only place leads are delivered, so the customer must not
-  // see a success message unless it accepted the inquiry (HTTPS enforced per security policy).
+  const referenceId = `ESP-${Date.now().toString(36).toUpperCase()}`;
+
+  // The customer must not see a success message unless at least one channel
+  // accepted the order (HTTPS enforced for the webhook per security policy).
+  const deliveries: Array<{ channel: string; send: () => Promise<void> }> = [];
+
+  if (isOrderEmailConfigured()) {
+    deliveries.push({ channel: "email", send: () => sendOrderEmail(sanitized, referenceId) });
+  }
+
   const webhookUrl = process.env.LEAD_WEBHOOK_URL;
-  if (typeof webhookUrl !== "string" || !webhookUrl.startsWith("https://")) {
-    console.error("[lead] LEAD_WEBHOOK_URL is missing or not HTTPS; inquiry was not delivered");
+  if (typeof webhookUrl === "string" && webhookUrl.startsWith("https://")) {
+    deliveries.push({
+      channel: "webhook",
+      send: async () => {
+        const webhookResponse = await fetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({
+            project: "ESpool Europe",
+            submittedAt: new Date().toISOString(),
+            referenceId,
+            lead: {
+              source: sanitized.source,
+              service: sanitized.service,
+              locale: sanitized.locale,
+              name: sanitized.name,
+              email: sanitized.email,
+              phone: sanitized.phone,
+              message: sanitized.message,
+            },
+          }),
+        });
+        if (!webhookResponse.ok) {
+          throw new Error(`Webhook responded with HTTP ${webhookResponse.status}`);
+        }
+      },
+    });
+  }
+
+  if (deliveries.length === 0) {
+    console.error("[lead] Neither RESEND_API_KEY nor an HTTPS LEAD_WEBHOOK_URL is set; order was not delivered");
     return NextResponse.json(
       { ok: false, error: "Lead delivery is not configured" },
       { status: 503 }
     );
   }
 
-  try {
-    const webhookResponse = await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(8000),
-      body: JSON.stringify({
-        project: "ESpool Europe",
-        submittedAt: new Date().toISOString(),
-        lead: {
-          source: sanitized.source,
-          service: sanitized.service,
-          locale: sanitized.locale,
-          name: sanitized.name,
-          email: sanitized.email,
-          phone: sanitized.phone,
-          message: sanitized.message,
-        },
-      }),
-    });
-    if (!webhookResponse.ok) {
-      console.error(`[lead] Webhook responded with HTTP ${webhookResponse.status}`);
-      return NextResponse.json(
-        { ok: false, error: "Lead delivery failed" },
-        { status: 502 }
-      );
+  const results = await Promise.allSettled(deliveries.map((delivery) => delivery.send()));
+  results.forEach((result, index) => {
+    if (result.status === "rejected") {
+      const reason = result.reason instanceof Error ? result.reason.message : "unknown error";
+      console.error(`[lead] ${deliveries[index].channel} delivery failed: ${reason}`);
     }
-  } catch {
-    console.error("[lead] Webhook request failed or timed out");
+  });
+
+  if (!results.some((result) => result.status === "fulfilled")) {
     return NextResponse.json(
       { ok: false, error: "Lead delivery failed" },
       { status: 502 }
@@ -101,8 +121,5 @@ export async function POST(request: Request): Promise<NextResponse> {
     // Safe fallback if Web Analytics is not yet enabled on the Vercel project
   }
 
-  return NextResponse.json({
-    ok: true,
-    referenceId: `ESP-${Date.now().toString(36).toUpperCase()}`,
-  });
+  return NextResponse.json({ ok: true, referenceId });
 }

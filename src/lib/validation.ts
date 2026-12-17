@@ -17,6 +17,10 @@ export interface LeadFieldErrors {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_PATTERN = /^[+\d][\d\s()-]{5,24}$/;
 
+export function isValidEmail(value: string): boolean {
+  return EMAIL_PATTERN.test(value);
+}
+
 /**
  * Sanitizes external text input by stripping control characters and HTML angle brackets,
  * normalizing whitespace, and enforcing a strict maximum length.
