@@ -26,5 +26,9 @@ Open `http://localhost:3000`.
 2. Import the project at [vercel.com/new](https://vercel.com/new) — Vercel auto-detects Next.js with zero configuration required.
 3. In **Vercel Project Settings → Environment Variables**, add:
    - `NEXT_PUBLIC_GA_MEASUREMENT_ID` = `G-XXXXXXXXXX` (your Google Analytics 4 Measurement ID)
-   - **(Required)** `LEAD_WEBHOOK_URL` = `https://...` (HTTPS webhook that receives submitted pool inquiries in your CRM/Slack/email). Without it the contact form returns an error, so no inquiry is silently lost.
+   - Order delivery (set at least one, otherwise the forms return an error so no order is silently lost):
+     - `RESEND_API_KEY` = your [Resend](https://resend.com/api-keys) API key — emails every "Order now" / contact form submission.
+     - `LEAD_WEBHOOK_URL` = `https://...` (optional HTTPS webhook into your CRM/Slack).
+   - `ORDER_EMAIL_TO` = inbox that receives order emails (comma-separate several). Defaults to `andreyavsz@gmail.com`; change it here and redeploy to send orders elsewhere.
+   - `ORDER_EMAIL_FROM` = sender, e.g. `ESpool <orders@your-domain.com>`, on a domain verified in Resend. Without a verified domain Resend's default `onboarding@resend.dev` sender only delivers to the Resend account owner's own email address.
 4. Enable **Web Analytics** and **Speed Insights** under the **Analytics** tab in your Vercel dashboard.
