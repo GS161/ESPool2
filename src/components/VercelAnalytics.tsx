@@ -5,7 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getStoredConsent, sanitizeAnalyticsUrl } from "@/lib/analytics";
 
 function handleBeforeSend(event: BeforeSendEvent): BeforeSendEvent | null {
-  if (getStoredConsent() === "denied") {
+  if (getStoredConsent() !== "granted") {
     return null;
   }
 
@@ -21,7 +21,7 @@ export default function VercelAnalytics() {
       <Analytics beforeSend={handleBeforeSend} />
       <SpeedInsights
         beforeSend={(event) => {
-          if (getStoredConsent() === "denied") {
+          if (getStoredConsent() !== "granted") {
             return null;
           }
           return {

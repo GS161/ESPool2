@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Raleway, Montserrat } from "next/font/google";
 import Script from "next/script";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import VercelAnalytics from "@/components/VercelAnalytics";
+import { CONTACT_EMAIL, CONTACT_PHONE } from "@/data/contact";
 import "./globals.css";
 
 const raleway = Raleway({
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
     description:
       "Complete turnkey swimming pool solutions across the EU: from engineering design and construction to commissioning and maintenance.",
     type: "website",
-    locale: "en_EU",
+    locale: "en_GB",
     images: [
       {
         url: "/images/portfolio-villa.jpg",
@@ -55,6 +56,10 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#07142B",
+};
+
 const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 const structuredData = {
@@ -63,8 +68,8 @@ const structuredData = {
   name: "ESpool",
   description:
     "Turnkey swimming pool design, construction, commissioning, and servicing across the European Union.",
-  telephone: "+37064860438",
-  email: "1842580@gmail.com",
+  telephone: CONTACT_PHONE,
+  email: CONTACT_EMAIL,
   address: {
     "@type": "PostalAddress",
     streetAddress: "Lesnaya str. 2",
@@ -95,7 +100,7 @@ export default function RootLayout({
               var savedConsent = null;
               try { savedConsent = localStorage.getItem('espool_analytics_consent_v1'); } catch (e) {}
               gtag('consent', 'default', {
-                analytics_storage: savedConsent === 'denied' ? 'denied' : 'granted',
+                analytics_storage: savedConsent === 'granted' ? 'granted' : 'denied',
                 ad_storage: 'denied',
                 ad_user_data: 'denied',
                 ad_personalization: 'denied',

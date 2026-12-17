@@ -38,9 +38,10 @@ export interface Dictionary {
   nav: {
     about: string;
     services: string;
-    products: string;
+    approach: string;
     portfolio: string;
     contacts: string;
+    call: string;
   };
   hero: {
     title: string;
@@ -131,9 +132,10 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     nav: {
       about: "About us",
       services: "Services",
-      products: "Products",
+      approach: "How we work",
       portfolio: "Portfolio",
       contacts: "Contacts",
+      call: "Call us",
     },
     hero: {
       title: "Your new swimming pool is waiting for you",
@@ -344,7 +346,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       addressLine2: "Krakow, Poland",
       followTitle: "Follow us",
       contactTitle: "Phone & E-mail",
-      rights: "All right reserved",
+      rights: "All rights reserved",
       cookieSettings: "Cookie preferences",
     },
     cookies: {
@@ -359,9 +361,10 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     nav: {
       about: "Über uns",
       services: "Leistungen",
-      products: "Produkte",
+      approach: "Arbeitsweise",
       portfolio: "Portfolio",
       contacts: "Kontakt",
+      call: "Anrufen",
     },
     hero: {
       title: "Ihr neuer Swimmingpool wartet auf Sie",
@@ -587,9 +590,10 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     nav: {
       about: "O nas",
       services: "Usługi",
-      products: "Produkty",
+      approach: "Jak pracujemy",
       portfolio: "Portfolio",
       contacts: "Kontakt",
+      call: "Zadzwoń",
     },
     hero: {
       title: "Twój nowy basen już na Ciebie czeka",
@@ -815,9 +819,10 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     nav: {
       about: "Nosotros",
       services: "Servicios",
-      products: "Productos",
+      approach: "Cómo trabajamos",
       portfolio: "Portafolio",
       contacts: "Contacto",
+      call: "Llamar",
     },
     hero: {
       title: "Tu nueva piscina te está esperando",
@@ -1043,9 +1048,10 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     nav: {
       about: "Пра нас",
       services: "Паслугі",
-      products: "Прадукцыя",
+      approach: "Як мы працуем",
       portfolio: "Партфоліа",
       contacts: "Кантакты",
+      call: "Патэлефанаваць",
     },
     hero: {
       title: "Ваш новы басейн ужо чакае вас",

@@ -70,7 +70,7 @@ export function setAnalyticsConsent(choice: ConsentChoice): void {
     });
   }
 
-  if (choice === "granted" && previousConsent === "denied") {
+  if (choice === "granted" && previousConsent !== "granted") {
     try {
       vercelPageview({ path: window.location.pathname });
     } catch {
@@ -87,7 +87,7 @@ export function trackEvent(
     return;
   }
 
-  if (getStoredConsent() === "denied") {
+  if (getStoredConsent() !== "granted") {
     return;
   }
 
