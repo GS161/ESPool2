@@ -1119,20 +1119,20 @@ export default function LandingPage() {
               <div className="mt-3 space-y-1 text-sm text-white/80">
                 <p>
                   <a
-                    href="tel:+48061480088"
+                    href="tel:+37064860438"
                     onClick={() => trackEvent("contact_link_click", { type: "phone" })}
                     className="hover:text-[#FF8000] transition-colors"
                   >
-                    +48 061 480 088
+                    +37064860438
                   </a>
                 </p>
                 <p>
                   <a
-                    href="mailto:espool@gmail.com"
+                    href="mailto:1842580@gmail.com"
                     onClick={() => trackEvent("contact_link_click", { type: "email" })}
                     className="hover:text-[#FF8000] transition-colors"
                   >
-                    espool@gmail.com
+                    1842580@gmail.com
                   </a>
                 </p>
               </div>
