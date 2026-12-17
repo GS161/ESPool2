@@ -63,8 +63,8 @@ const structuredData = {
   name: "ESpool",
   description:
     "Turnkey swimming pool design, construction, commissioning, and servicing across the European Union.",
-  telephone: "+48 061 480 088",
-  email: "espool@gmail.com",
+  telephone: "+37064860438",
+  email: "1842580@gmail.com",
   address: {
     "@type": "PostalAddress",
     streetAddress: "Lesnaya str. 2",
